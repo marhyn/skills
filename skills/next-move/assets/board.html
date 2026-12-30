@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Next move</title>
+<meta name="claude:search" content="A personal work queue board. One numbered list of work items shows the next move for each, with its pull requests, review state and tickets. The person drags items into order, moves the today line, adds their own tasks, snoozes and finishes them. Below are goals, a weekly done list and side missions. Dark navy with colour-coded cells, like a to-do list or kanban for one.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1433;--up:#131f49;--line:#2a3870;--ink:#f3f5ff;--dim:#aab4e0;--merge:#4fc1c6;--fix:#e8452c;--review:#f7e463;--hand:#a9d59a;--work:#3b4fd8;--todo:#8a97d6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,42px)}h2{font-size:22px;margin:0 0 12px}h3{font-size:16px;margin:18px 0 4px}
+header{padding-top:28px}.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
+.dim{color:var(--dim);font-size:14px}p{margin:0}
+a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--dim)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:transparent;cursor:pointer}
+select{background:var(--up)}button:hover{background:var(--line)}button:disabled{opacity:.6;cursor:default}[hidden]{display:none!important}
+input:not([type=checkbox]),textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--merge)}
+:focus-visible{outline:3px solid var(--review);outline-offset:2px}
+.go{background:var(--ink);color:var(--bg);font-weight:600}.go:hover{background:var(--dim)}
+.heat{display:flex;gap:2px;margin:18px 0 26px}.heat div{padding:8px 10px;color:#0b1433;font-size:14px;font-weight:600;min-width:74px;line-height:1.25}
+.heat b{display:block;font:800 24px/1 "Red Hat Display",system-ui}
+.k-merge{background:var(--merge)}.k-fix,.k-broken{background:var(--fix)}.k-review{background:var(--review)}.k-hand{background:var(--hand)}.k-work{background:var(--work)}.k-todo{background:var(--todo)}.k-wait{background:var(--line)}
+.heat .k-work,.n.k-work,.n.k-wait{color:#fff}
+.cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:36px}
+ul,ol{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;background:var(--up);margin-bottom:3px}
+.n{display:grid;place-items:center;border:0;border-radius:0;color:#0b1433;font:800 20px "Red Hat Display",system-ui;touch-action:none;cursor:grab;padding:0;height:100%}
+.n:hover{filter:brightness(1.12)}
+.b{padding:10px 14px}.b>strong{display:block;font-weight:600;line-height:1.35}.b .do{color:var(--ink);font-size:15px}
+.meta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--dim);margin-top:2px}
+.flag{color:var(--review)}.bad{color:#ff8d78}
+.more{border:0;border-radius:0;height:100%;padding:0;font-size:20px}
+.edit{grid-column:1/-1;border-top:1px solid var(--line);padding:14px;display:grid;gap:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.acts label{display:flex;gap:8px;align-items:center;min-height:44px}
+.cut{display:flex;align-items:center;gap:12px;margin:8px 0 11px}.cut button{touch-action:none;cursor:grab;border-color:var(--review);color:var(--review);white-space:nowrap}
+.cut::after{content:"";flex:1;height:2px;background:var(--review)}
+.drag{opacity:.55}
+.plain li{padding:10px 0;border-bottom:1px solid var(--line)}
+section{margin-bottom:38px}form{display:grid;gap:10px;margin-top:14px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px}summary::before{content:"+";font-weight:700;width:14px}details[open]>summary::before{content:"–"}
+.bar{display:flex;height:10px;background:var(--line);margin:6px 0 4px}.bar i{background:var(--merge)}.bar i+i{background:var(--review)}
+.epics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px 32px}
+.weeks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 36px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 8px 6px 16px;border-radius:6px;display:flex;gap:12px;align-items:center;max-width:92vw}#toast[hidden]{display:none}#toast button{border-color:var(--bg)}#toast button:hover{background:var(--dim)}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:560px){.weeks,.two{grid-template-columns:minmax(0,1fr)}.heat{flex-wrap:wrap}.row{grid-template-columns:44px minmax(0,1fr) 44px}}
+</style></head><body>
+<header><div class="top"><h1 id="name">Next move</h1><div class="acts"><p class="dim" id="checked">Loading…</p><button id="refresh" hidden>Refresh</button></div></div><div class="heat" id="heat"></div><p id="warn" class="bad"></p></header>
+<main>
+<div class="cols"><section><h2>My queue</h2><ol id="queue"></ol>
+<form id="add"><div class="acts" style="flex-wrap:nowrap"><input id="a-title" aria-label="New item" placeholder="Add something to do" autocomplete="off"><button class="go">Add</button></div>
+<details id="a-more"><summary>Who asked, link, due date, side mission</summary><div class="two"><input id="a-who" aria-label="Who asked" placeholder="Who asked"><input id="a-link" type="url" aria-label="Link" placeholder="https:// link"><input id="a-due" type="date" aria-label="Due date"><input id="a-note" aria-label="Note" placeholder="Note"></div><div class="acts"><label><input type="checkbox" id="a-side">Side mission, only when there's time</label></div></details></form></section>
+<div><section><h2>Waiting on others</h2><ul id="wait" class="plain"></ul></section>
+<section><h2>Side missions</h2><ul id="side"></ul></section>
+<section id="snz"><h2>Snoozed</h2><ul id="snoozed" class="plain"></ul></section></div></div>
+<section id="gl"><h2>Goals</h2><div id="epics"></div></section>
+<section><h2>Done and worked on</h2><div id="weeks"></div></section>
+<section id="bh"><h2>Tickets are behind</h2><p class="dim">A merged pull request names these tickets, but they are still open.</p><ul id="behind" class="plain"></ul></section>
+</main><div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';')
+const link=(u,t)=>/^https:\/\//.test(u||'')?`<a href="${esc(u)}">${esc(t)}</a>`:esc(t)
+const brief=k=>k.replace(/^[^/]+\//,'')
+const ymd=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)}
+const day=s=>new Date(s+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})
+const NAMES={merge:'to merge',fix:'to fix',broken:'broken',review:'to review',hand:'to hand over',work:'in progress',todo:'to do'}
+let db=null,items=null,facts=null,weeks=[],today={rank:0},open=new Set,draft={},dragging=false,press=false,dirty=false,loaded=false
+const f=i=>facts?.items?.[i.id]
+const next=i=>{const x=f(i);return(i.solo?x?.nextSolo:x?.next)||{kind:'todo',text:i.keys?.length?'Waiting for the next refresh':'Do it'}}
+const over=i=>i.done||(f(i)?.autoDone&&!i.keep)
+const sleeping=i=>i.snooze&&i.snooze>ymd()
+const goal=id=>facts?.goals?.find(g=>g.id===id)
+const byRank=(a,b)=>a.rank-b.rank
+const lists=()=>{const live=(items||[]).filter(i=>!over(i)),s=live.filter(sleeping),r=live.filter(i=>!sleeping(i));return{s,side:r.filter(i=>i.section==='side').sort(byRank),wait:r.filter(i=>i.section!=='side'&&next(i).kind==='wait').sort(byRank),q:r.filter(i=>i.section!=='side'&&next(i).kind!=='wait').sort(byRank)}}
+const save=async(p,d,how='update')=>{try{await db.doc(p)[how](d);return true}catch(e){toast('That change was not saved. Try again.');return false}}
+const edit=(id,d)=>save('items/'+id,d)
+let tt;function toast(t,undo){clearTimeout(tt);const e=$('toast');e.innerHTML=`<span>${esc(t)}</span>${undo?'<button id="undo">Undo</button>':''}`;e.hidden=false;if(undo)$('undo').onclick=()=>{e.hidden=true;undo()};tt=setTimeout(()=>e.hidden=true,8000)}
+const rev=r=>{const n=r.clean?'ok':r.fixes?r.fixes+(r.fixes===1?' point':' points'):'points';return`${r.by}: ${n}${r.changed?', changed since':''}`}
+const meta=i=>{const x=f(i),o=[]
+ const g=goal(i.goal);if(g&&g.id!=='other')o.push(`<span>${esc(g.tag)}</span>`)
+ if(i.who)o.push(`<span>${esc(i.who)} asked</span>`)
+ if(i.due)o.push(`<span class="${i.due<ymd()?'bad':''}">due ${esc(day(i.due))}</span>`)
+ if(i.link)o.push(link(i.link,'link'))
+ for(const t of x?.tickets||[])o.push(`<span>${link(t.url,brief(t.key))} <span class="${t.behind?'flag':''}">${esc(t.status)}</span></span>`)
+ for(const p of x?.prs||[])o.push(`<span>${link(p.url,(facts.repoNames?.[p.repo]||p.repo)+' #'+p.num)}${p.conflict?' <span class="bad">conflict</span>':/FAIL|ERROR/.test(p.ci)?' <span class="bad">CI failing</span>':p.ci==='PENDING'?' CI running':''}${p.reviews.length?' · '+esc(p.reviews.map(rev).join(' · ')):' · not reviewed'}</span>`)
+ if(i.note&&!open.has(i.id))o.push(`<span>“${esc(i.note.slice(0,90))}”</span>`)
+ return o.length?`<div class="meta">${o.join('')}</div>`:''}
+const editor=(i,where)=>{const x=f(i),id=esc(i.id)
+ return`<div class="edit"><textarea id="note-${id}" data-note="${id}" rows="2" aria-label="Note" placeholder="Note">${esc(draft[i.id]??i.note??'')}</textarea><div class="acts"><button class="go" data-a="done" data-i="${id}">Done</button><select id="sn-${id}" data-sn="${id}" aria-label="Snooze"><option value="">Snooze…</option><option value="1">Until tomorrow</option><option value="3">3 days</option><option value="7">A week</option><option value="30">A month</option></select><button data-a="${where==='side'?'promote':'side'}" data-i="${id}">${where==='side'?'Move to my queue':'Make it a side mission'}</button>${i.source==='auto'?'':`<button data-a="remove" data-i="${id}">Remove</button>`}${x?.needsPeer?`<label><input type="checkbox" id="solo-${id}" data-solo="${id}" ${i.solo?'checked':''}>No ${esc(x.needsPeer)} needed</label>`:''}</div></div>`}
+const row=(i,n,where)=>{const k=next(i),id=esc(i.id),o=open.has(i.id)
+ return`<li class="row" data-id="${id}" data-r="${+i.rank}">${where==='q'?`<button class="n k-${esc(k.kind)}" id="h-${id}" aria-label="Position ${n}. Drag, or use the arrow keys, to move ${esc(i.title)}">${n}</button>`:`<span class="n k-${esc(k.kind)}" style="cursor:default"></span>`}<div class="b"><strong>${esc(i.title)}</strong><div class="do">${esc(k.text)}${facts&&i.addedAt===facts.checkedAt?' <span class="flag">new</span>':''}</div>${meta(i)}</div><button class="more" id="m-${id}" data-a="open" data-i="${id}" aria-expanded="${o}" aria-label="Edit ${esc(i.title)}">${o?'×':'⋯'}</button>${o?editor(i,where):''}</li>`}
+const small=(i,extra)=>`<li><strong>${esc(i.title)}</strong><div class="dim">${extra}</div>${meta(i)}</li>`
+const work=w=>`<li><strong>${esc(w.title)}</strong><div class="meta">${goal(w.goal)&&w.goal!=='other'?`<span>${esc(goal(w.goal).tag)}</span>`:''}${w.prs.map(p=>link(p.url,p.label)).join('')}${w.commits?`<span>${w.commits} commit${w.commits>1?'s':''}</span>`:''}${(w.moved||[]).map(m=>`<span>${esc(m)}</span>`).join('')}${w.who?`<span>${esc(w.who)} asked</span>`:''}</div></li>`
+function render(){
+ if(dragging||press||document.activeElement?.matches?.('#queue textarea,#side textarea,select')){dirty=true;return}
+ dirty=false;if(!loaded)return
+ const foc=document.activeElement?.id,L=lists()
+ $('name').textContent=facts?.name||'Next move'
+ if(facts){const d=new Date(facts.checkedAt),old=(Date.now()-d)/36e5;$('checked').innerHTML=`Last checked ${d.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${old>20?' <span class="flag">refresh due</span>':''}`}else $('checked').textContent='Not checked yet'
+ $('warn').textContent=facts?.warnings?.length?'The last refresh was incomplete: '+facts.warnings.join('; '):''
+ const c={};L.q.forEach(i=>{const k=next(i).kind;c[k]=(c[k]||0)+1})
+ $('heat').innerHTML=Object.keys(NAMES).filter(k=>c[k]).map(k=>`<div class="k-${k}" style="flex:${c[k]}"><b>${c[k]}</b>${NAMES[k]}</div>`).join('')
+ let cut=false,h='';const line=`<li class="cut" data-cut data-r="${+today.rank}"><button id="h-cut" aria-label="Today line. Drag, or use the arrow keys, to move it">Today, above this line</button></li>`
+ L.q.forEach((i,n)=>{if(!cut&&i.rank>today.rank){h+=line;cut=true}h+=row(i,n+1,'q')})
+ if(!cut&&L.q.length)h+=line
+ $('queue').innerHTML=h||'<li class="dim">Nothing is waiting for you. Add an item, or refresh the queue.</li>'
+ $('wait').innerHTML=L.wait.map(i=>{const a=f(i)?.active,d=a?Math.floor((Date.now()-new Date(a))/864e5):null;return small(i,`${esc(next(i).text)}${d!==null?`, ${d===0?'active today':d+(d===1?' day':' days')+' since the last activity'}`:''}`)}).join('')||'<li class="dim">You are not waiting on anyone.</li>'
+ $('side').innerHTML=L.side.map(i=>row(i,0,'side')).join('')||'<li class="dim">None yet. Good for trying a new library or closing old tickets.</li>'
+ $('snz').hidden=!L.s.length;$('snoozed').innerHTML=L.s.map(i=>`<li class="acts"><span style="flex:1">${esc(i.title)} <span class="dim">until ${esc(day(i.snooze))}</span></span><button data-a="wake" data-i="${esc(i.id)}">Wake</button></li>`).join('')
+ const was=new Set([...document.querySelectorAll('#epics details,#weeks details')].filter(d=>d.open!==d.hasAttribute('data-o')).map(d=>d.id))
+ const act=id=>[...L.q,...L.wait].filter(i=>i.goal===id).length
+ $('epics').innerHTML=(facts?.goals||[]).filter(g=>g.epics.length||(g.id!=='other'&&act(g.id))).map(g=>{const o=!g.collapsed!==was.has('g-'+g.id),t=g.epics.reduce((s,e)=>s+e.total,0),d=g.epics.reduce((s,e)=>s+e.done,0);if(!g.epics.length)return`<p class="acts" style="min-height:44px"><strong>${esc(g.title)}</strong><span class="dim">${act(g.id)} on the board</span></p>`;return`<details id="g-${esc(g.id)}" ${g.collapsed?'':'data-o'} ${o?'open':''}><summary><strong>${esc(g.title)}</strong><span class="dim">${t?`${d} of ${t} done · `:''}${act(g.id)} on the board</span></summary><div class="epics">${g.epics.map(e=>`<div><div>${link(e.url,brief(e.key))} ${esc(e.title)}</div><div class="bar"><i style="width:${e.total?e.done/e.total*100:0}%"></i><i style="width:${e.total?e.active/e.total*100:0}%"></i></div><p class="dim">${e.done} of ${e.total} done, ${e.active} active, ${e.left} left (${e.mine} open are yours)</p></div>`).join('')}</div></details>`}).join('')||''
+ $('gl').hidden=!$('epics').innerHTML
+ const own=(items||[]).filter(i=>i.done&&i.source!=='auto')
+ $('weeks').innerHTML=weeks.map((w,n)=>{const m=own.filter(i=>i.done>=w.start&&i.done<=w.end).map(i=>({title:i.title,goal:i.goal,prs:[],who:i.who})),s=[...w.shipped,...m],o=(n<2)!==was.has('w-'+w.start);return`<details id="w-${w.start}" ${n<2?'data-o':''} ${o?'open':''}><summary><strong>${n===0&&w.end>=ymd()?'This week':n===1&&weeks[0].end>=ymd()?'Last week':'Week'}</strong><span class="dim">${esc(day(w.start))} to ${esc(day(w.end))} · ${s.length} done, ${w.worked.length} worked on</span></summary><div class="weeks"><div><h3>Done</h3><ul class="plain">${s.map(work).join('')||'<li class="dim">Nothing yet.</li>'}</ul></div><div><h3>Worked on</h3><ul class="plain">${w.worked.map(work).join('')||'<li class="dim">Nothing else.</li>'}</ul></div></div></details>`}).join('')||'<p class="dim">Weeks appear after the first refresh.</p>'
+ $('bh').hidden=!facts?.behind?.length;$('behind').innerHTML=(facts?.behind||[]).map(b=>`<li>${link(b.url,brief(b.key))} ${esc(b.title)}<div class="meta"><span class="flag">${esc(b.status)}</span>${b.prs.map(p=>link(p.url,p.label)).join('')}</div></li>`).join('')
+ if(foc&&document.activeElement===document.body)$(foc)?.focus()}
+const mid=(a,b)=>a==null&&b==null?100:a==null?b-100:b==null?a+100:(a+b)/2
+function drop(li){const r=e=>e?.dataset?.r===undefined?null:+e.dataset.r,v=mid(r(li.previousElementSibling),r(li.nextElementSibling));li.dataset.r=v
+ if('cut'in li.dataset){today={rank:v};save('plan/today',{rank:v},'set')}else{const i=items.find(x=>x.id===li.dataset.id);if(i)i.rank=v;edit(li.dataset.id,{rank:v})}render()}
+$('queue').addEventListener('pointerdown',e=>{const h=e.target.closest('.n,.cut button');if(!h||!db||e.button)return
+ const li=h.closest('li'),y0=e.clientY;let moved=false;h.setPointerCapture(e.pointerId)
+ const mv=e=>{if(!moved&&Math.abs(e.clientY-y0)<5)return;moved=dragging=true;li.classList.add('drag')
+  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12)
+  for(const s of $('queue').children){if(s===li)continue;const b=s.getBoundingClientRect();if(e.clientY>b.top&&e.clientY<b.bottom){const after=e.clientY>b.top+b.height/2;const t=after?s.nextElementSibling:s;if(t!==li&&t!==li.nextElementSibling){$('queue').insertBefore(li,t);h.setPointerCapture?.(e.pointerId)}break}}}
+ const up=e=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);li.classList.remove('drag');dragging=false;if(moved)drop(li);else if(dirty)render()}
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)})
+$('queue').addEventListener('keydown',e=>{const h=e.target.closest('.n,.cut button');if(!h||!db||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault()
+ const li=h.closest('li'),id=h.id,s=e.key==='ArrowUp'?li.previousElementSibling:li.nextElementSibling;if(!s)return
+ e.key==='ArrowUp'?s.before(li):s.after(li);drop(li);$(id)?.focus()})
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!items)return;const id=b.dataset.i,i=items.find(x=>x.id===id);if(!i)return
+ const a=b.dataset.a
+ if(a==='open'){open.has(id)?open.delete(id):open.add(id);return render()}
+ if(!db)return toast('Changes cannot be saved in this view.')
+ if(a==='done'){open.delete(id);edit(id,{done:ymd()});toast('Done: '+i.title,()=>edit(id,{done:null}))}
+ if(a==='side'){edit(id,{section:'side'});toast('Moved to side missions',()=>edit(id,{section:'queue'}))}
+ if(a==='promote'){edit(id,{section:'queue',rank:today.rank+1});toast('Added to your queue, just below today')}
+ if(a==='wake')edit(id,{snooze:null})
+ if(a==='remove'){const{id:_,...d}=i;open.delete(id);db.doc('items/'+id).delete().catch(()=>toast('That was not removed. Try again.'));toast('Removed: '+i.title,()=>save('items/'+id,d,'set'))}})
+document.addEventListener('change',e=>{const t=e.target,s=t.dataset
+ if(s.note!==undefined){edit(s.note,{note:t.value.trim()}).then(ok=>{if(ok)delete draft[s.note]})}
+ if(s.sn&&t.value){const v=+t.value;t.blur();open.delete(s.sn);edit(s.sn,{snooze:plus(v)});toast('Snoozed until '+day(plus(v)),()=>edit(s.sn,{snooze:null}))}
+ if(s.solo){const i=items.find(x=>x.id===s.solo);if(i)i.solo=t.checked;edit(s.solo,{solo:t.checked});render()}})
+document.addEventListener('input',e=>{if(e.target.dataset.note!==undefined)draft[e.target.dataset.note]=e.target.value})
+// A redraw between press and release would swallow the click, so hold it until the click has landed.
+addEventListener('pointerdown',()=>press=true,true)
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(()=>{press=false;if(dirty)render()},50),true)
+document.addEventListener('focusout',()=>setTimeout(()=>dirty&&render(),0))
+const F=['a-title','a-who','a-link','a-due','a-note']
+$('add').addEventListener('submit',async e=>{e.preventDefault();const t=$('a-title').value.trim();if(!t)return $('a-title').focus();if(!db||!items)return toast('Your queue has not loaded yet, so this was not saved.')
+ const l=$('a-link').value.trim(),side=$('a-side').checked,all=lists()[side?'side':'q']
+ const d={title:t,section:side?'side':'queue',rank:mid(all.at(-1)?.rank??null,null),goal:'other',keys:[],prs:[],source:'own',addedAt:new Date().toISOString()}
+ if(!side)d.rank=Math.max(d.rank,today.rank+1)
+ if($('a-who').value.trim())d.who=$('a-who').value.trim();if(l)d.link=l;if($('a-due').value)d.due=$('a-due').value;if($('a-note').value.trim())d.note=$('a-note').value.trim()
+ if(await save('items/own-'+Date.now().toString(36),d,'set')){F.forEach(i=>$(i).value='');$('a-side').checked=false;toast(side?'Added to side missions':'Added to the end of your queue')}})
+self.claude?.hot?.snapshot?.(()=>({open:[...open],draft,add:F.map(i=>$(i).value),side:$('a-side').checked,more:$('a-more').open}))
+const boot=async s=>{(s?.open||[]).forEach(i=>open.add(i));draft=s?.draft||{};(s?.add||[]).forEach((v,n)=>$(F[n]).value=v);$('a-side').checked=!!s?.side;$('a-more').open=!!s?.more
+ const slow=setTimeout(()=>{if(!loaded)$('checked').textContent='The queue cannot be reached yet. Still trying.'},10000)
+ db=self.nextMoveDb||await self.claude?.use?.('db')
+ if(!db){clearTimeout(slow);$('checked').textContent='Sign in to claude.ai to see the queue.';return}
+ const bad=()=>{clearTimeout(slow);$('checked').textContent='The queue lost its connection. Reopen the page to continue.'}
+ if(db.refresh){const b=$('refresh');b.hidden=false;b.onclick=async()=>{b.disabled=true;b.textContent='Refreshing…';try{const r=await db.refresh();toast(r.warnings.length?'Refreshed, but something is missing. See the top of the page.':'Refreshed')}catch(e){toast('The refresh failed: '+e.message)}b.disabled=false;b.textContent='Refresh'}}
+ const got={};const tick=k=>{got[k]=1;if(got.i&&got.f){loaded=true;clearTimeout(slow)}render()}
+ db.collection('items').limit(1000).onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));tick('i')},bad)
+ db.doc('facts/current').onSnapshot(d=>{facts=d.exists?d.data():null;tick('f')},bad)
+ db.doc('plan/today').onSnapshot(d=>{if(d.exists)today=d.data();tick('t')},bad)
+ db.collection('weeks').orderBy('start','desc').limit(60).onSnapshot(q=>{weeks=q.docs.map(d=>d.data());tick('w')},bad)}
+self.claude?.hot?.ready?self.claude.hot.ready(boot):boot(self.claude?.hot?.data)
+}
+</script></body></html>
